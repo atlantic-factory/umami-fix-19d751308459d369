@@ -189,6 +189,33 @@ test('applies a saved cohort that has no filters array', async () => {
   expect(filters).toHaveProperty('cohort_startDate');
 });
 
+test("keeps a saved segment's filters and match separate from the filter bar", async () => {
+  getWebsiteSegmentMock.mockResolvedValue({
+    parameters: {
+      filters: [{ name: 'path', operator: 'eq', value: '/blog' }],
+      match: 'any',
+    },
+  } as any);
+
+  const filters = await getQueryFilters(
+    {
+      startAt: String(+new Date('2026-09-01T00:00:00.000Z')),
+      endAt: String(+new Date('2026-09-02T00:00:00.000Z')),
+      path: 'eq./blog/post-1',
+      segment: 'segment-1',
+    },
+    'website-1',
+  );
+
+  expect(filters).toMatchObject({
+    path: 'eq./blog/post-1',
+    path1: 'eq./blog',
+    segmentFilterKeys: ['path1'],
+    segmentMatch: 'any',
+  });
+  expect(filters.match).toBeUndefined();
+});
+
 test('parseRequest blocks a session pending required 2FA setup', async () => {
   // A password alone must not unlock the API for accounts that are required to use 2FA.
   checkAuthMock.mockResolvedValue({ user: { id: 'user-1' }, twoFactorSetupPending: true } as any);
