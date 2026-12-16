@@ -11,6 +11,23 @@ describe('CLICKHOUSE_DATE_FORMATS', () => {
   });
 });
 
+describe('getFilterQuery segment group', () => {
+  test('ANDs a match-any segment with the filter bar as its own group', () => {
+    const query = clickhouse.getFilterQuery({
+      browser: 'eq.Chrome',
+      distinctId: 'eq.user-1',
+      country: 'eq.US',
+      segmentFilterKeys: ['distinctId', 'country'],
+      segmentMatch: 'any',
+    });
+
+    expect(query).toContain(
+      'and (\n  distinct_id IN {distinctId:Array(String)}\n  or country IN {country:Array(String)}\n)',
+    );
+    expect(query).toMatch(/^and browser IN \{browser:Array\(String\)\}$/m);
+  });
+});
+
 describe('getDateSQL bucket formatting', () => {
   // Regression: getDateSQL used to return a native DateTime whose "iso" serialization
   // is a genuine UTC instant - unlike Postgres's already-shifted-but-Z-labeled value,

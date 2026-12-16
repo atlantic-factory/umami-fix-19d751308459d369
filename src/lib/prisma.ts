@@ -181,8 +181,12 @@ function mapFilter(
 function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}): string {
   const { isCohort, cohortMatch, cohortActionName } = options;
   const isOr = isCohort ? cohortMatch === 'any' : filters.match === 'any';
+  // A segment narrows the data as its own group with its own match, ANDed with the other filters.
+  const segmentKeys: string[] = filters.segmentFilterKeys ?? [];
+  const segmentJoin = filters.segmentMatch === 'any' ? '\n  or ' : '\n  and ';
   const orClauses: string[] = [];
   const andClauses: string[] = [];
+  const segmentClauses: string[] = [];
 
   filtersObjectToArray(filters, options).forEach(
     ({ name, column, operator, prefix = '', paramName }) => {
@@ -196,6 +200,8 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
 
         if (isAlwaysAnd) {
           andClauses.push(`and ${clause}`);
+        } else if (segmentKeys.includes(paramName ?? name)) {
+          segmentClauses.push(clause);
         } else if (isOr) {
           orClauses.push(clause);
         } else {
@@ -215,6 +221,10 @@ function getFilterQuery(filters: Record<string, any>, options: QueryOptions = {}
 
   if (orClauses.length > 0) {
     parts.push(`and (\n  ${orClauses.join('\n  or ')}\n)`);
+  }
+
+  if (segmentClauses.length > 0) {
+    parts.push(`and (\n  ${segmentClauses.join(segmentJoin)}\n)`);
   }
 
   parts.push(...andClauses);

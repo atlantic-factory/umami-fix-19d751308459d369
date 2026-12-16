@@ -173,6 +173,8 @@ export interface FilterParams {
   compare?: string;
   excludeBounce?: boolean;
   match?: 'all' | 'any';
+  segmentMatch?: 'all' | 'any';
+  segmentFilterKeys?: string[];
 }
 
 export interface SortParams {

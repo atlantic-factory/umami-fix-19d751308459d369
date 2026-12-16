@@ -133,6 +133,23 @@ describe('getFilterQuery null handling', () => {
   });
 });
 
+describe('getFilterQuery segment group', () => {
+  test('ANDs a match-any segment with the filter bar as its own group', () => {
+    const query = prisma.getFilterQuery({
+      browser: 'eq.Chrome',
+      distinctId: 'eq.user-1',
+      country: 'eq.US',
+      segmentFilterKeys: ['distinctId', 'country'],
+      segmentMatch: 'any',
+    });
+
+    expect(query).toContain(
+      'and (\n  session.distinct_id = ANY({{distinctId}})\n  or session.country = ANY({{country}})\n)',
+    );
+    expect(query).toMatch(/^and \S+\.browser = ANY\(\{\{browser\}\}\)$/m);
+  });
+});
+
 describe('getDateWeeklySQL timezone formatting', () => {
   test('falls back to UTC instead of producing invalid SQL when no timezone is given', () => {
     // Regression test: this used to interpolate `undefined` straight into `at time zone`.
